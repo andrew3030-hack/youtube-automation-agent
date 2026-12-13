@@ -14,6 +14,7 @@
     "walkthrough": "node walkthrough.js",
     "growth:snapshot": "node scripts/growth/snapshot-github.js",
     "docs:screenshots": "node scripts/docs/capture-screenshots.js",
+    "docs:brand": "node scripts/docs/capture-brand-assets.js",
     "scheduler": "node schedules/daily-automation.js",
     "test": "node test.js",
     "test:dashboard": "node --test tests/dashboard.test.js",
@@ -39,8 +40,8 @@
     "openai": "^6.0.0",
     "playwright": "^1.54.2",
     "replicate": "^1.4.0",
-    "sharp": "^0.34.5",
-    "sqlite3": "^5.1.6",
+    "sharp": "^0.35.6",
+    "sqlite3": "^6.0.1",
     "winston": "^3.11.0"
   },
   "optionalDependencies": {
@@ -52,6 +53,6 @@
     "nodemon": "^3.0.2"
   },
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=20.17.0"
   }
 }
