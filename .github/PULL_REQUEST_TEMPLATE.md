@@ -8,7 +8,7 @@
 - [ ] No `package-lock.json` regeneration unless the PR is specifically about dependencies
 - [ ] `npm run lint` passes
 - [ ] `npm test` passes (add a test if you fixed a bug)
-- [ ] Rebased on current `master`
+- [ ] Rebased on current `main`
 
 ## How I tested it
 
