@@ -1,6 +1,6 @@
 {
   "name": "youtube-automation-agent",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "YouTube Automation Agent is an open-source AI agent that runs a YouTube channel end to end",
   "main": "index.js",
   "bin": {

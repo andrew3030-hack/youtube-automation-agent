@@ -2,7 +2,7 @@
 
 Releases from v3.0.1 onward are published from [andrew3030-hack/youtube-automation-agent](https://github.com/andrew3030-hack/youtube-automation-agent), an independently maintained distribution. Earlier entries are from the original project, [darkzOGx/youtube-automation-agent](https://github.com/darkzOGx/youtube-automation-agent).
 
-## Unreleased
+## v3.0.1 — 2026-12-14
 
 ### Security
 
