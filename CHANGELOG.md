@@ -18,6 +18,8 @@ Releases from v3.0.1 onward are published from [andrew3030-hack/youtube-automati
 ### Fixed
 
 - The sharp version regression test read `sharp/package.json`, which sharp 0.35 no longer exports; it now uses `sharp.versions.sharp`
+- Ken Burns slideshow and kinetic-caption renders failed on Linux with the bundled FFmpeg 7.0 (`xfade`: "current rate of 1/0 is invalid"). Each scene stream now ends with `fps=30`. This also fixes the two system tests that fail in upstream CI
+- `package-lock.json` is now accepted by `npm ci` on npm 10 (Node 20 and 22)
 
 ### Added
 
