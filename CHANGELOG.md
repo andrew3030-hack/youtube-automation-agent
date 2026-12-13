@@ -1,5 +1,30 @@
 # Changelog
 
+Releases from v3.0.1 onward are published from [andrew3030-hack/youtube-automation-agent](https://github.com/andrew3030-hack/youtube-automation-agent), an independently maintained distribution. Earlier entries are from the original project, [darkzOGx/youtube-automation-agent](https://github.com/darkzOGx/youtube-automation-agent).
+
+## Unreleased
+
+### Security
+
+- Ran `npm audit fix` (no `--force`), reducing open advisories from 36 (3 critical, 18 high) to 9 (1 high, 8 moderate). This updated, among others, `axios`, `express`, `body-parser`, `path-to-regexp`, `cross-spawn`, `proxy-addr`, `form-data`, `jws`, `lodash`, `ws` and `playwright`
+- Upgraded `sharp` 0.34 → 0.35.6 (libvips CVE fixes) and `sqlite3` 5 → 6.0.1 (replaces vulnerable `node-gyp`/`tar` chains)
+- Documented the remaining advisories and why they stay in [SECURITY.md](SECURITY.md)
+
+### Changed
+
+- Minimum Node.js is now **20.17.0** (`engines`), required by `sqlite3` 6 and `sharp` 0.35. The README already asked for Node 20+
+- CI runs on `main`, tests Node 20 and 22, adds the Playwright dashboard tests and fails on critical runtime advisories
+
+### Fixed
+
+- The sharp version regression test read `sharp/package.json`, which sharp 0.35 no longer exports; it now uses `sharp.versions.sharp`
+
+### Added
+
+- `SECURITY.md`, `CODE_OF_CONDUCT.md`, `NOTICE.md` and `.gitattributes`
+- `npm run docs:brand`, which records `assets/brand/demo.gif` and renders `assets/brand/social-preview.png` from the isolated demo
+- README sections for architecture, technology stack, configuration, project structure, security, known limitations, roadmap, support and attribution
+
 ## v3.0.0 — 2026-12-04
 
 - Added a **Multi-Channel Command Center** (`ChannelWorkspaceManager`, `/api/workspaces/*`, `x-workspace-id` request/background-job routing via `AsyncLocalStorage`): physically isolated per-channel SQLite databases, owner-only (`0600`) credential and OAuth stores, asset directories, fail-closed approval/readiness/budget gates, and non-shared learning evidence

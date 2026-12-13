@@ -1,23 +1,47 @@
-# <img src="dashboard/mark.svg" width="34" alt=""> YouTube Automation Agent
+<p align="center">
+  <img src="assets/brand/logo.svg" width="64" alt="">
+</p>
 
-**Turn a topic, article or GitHub repository into a narrated YouTube video.** Review the cut scene by scene, make Shorts and dubbed editions, then schedule the videos you approve. Run one channel or a portfolio from a self-hosted dashboard.
+<h1 align="center">YouTube Automation Agent</h1>
 
-[![CI](https://github.com/darkzOGx/youtube-automation-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/darkzOGx/youtube-automation-agent/actions/workflows/ci.yml)
-[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Published release](https://img.shields.io/github/v/release/darkzOGx/youtube-automation-agent?label=published)](https://github.com/darkzOGx/youtube-automation-agent/releases)
+<p align="center">
+  <strong>Turn a topic, article or GitHub repository into a narrated YouTube video.</strong><br>
+  Review the cut scene by scene, make Shorts and dubbed editions, then schedule the videos you approve.<br>
+  Run one channel or a portfolio from a self-hosted dashboard, with cloud or fully local AI.
+</p>
 
-[Quick start](#quick-start) · [Features](#features) · [AI providers](#ai-providers) · [Automation](#automation) · [CLI, MCP and Docker](#cli-mcp-and-docker) · [Docs](#docs)
+<p align="center">
+  <a href="https://github.com/andrew3030-hack/youtube-automation-agent/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/andrew3030-hack/youtube-automation-agent/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="https://github.com/andrew3030-hack/youtube-automation-agent/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/andrew3030-hack/youtube-automation-agent?label=release"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+  <img alt="Node.js 20.17+" src="https://img.shields.io/badge/node-%E2%89%A520.17-339933?logo=nodedotjs&logoColor=white">
+  <a href="https://github.com/darkzOGx/youtube-automation-agent"><img alt="Upstream: darkzOGx/youtube-automation-agent" src="https://img.shields.io/badge/upstream-darkzOGx%2Fyoutube--automation--agent-555?logo=github"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> · <a href="#features">Features</a> · <a href="#architecture">Architecture</a> · <a href="#configuration">Configuration</a> · <a href="#ai-providers">AI providers</a> · <a href="#automation">YouTube setup</a> · <a href="#security">Security</a> · <a href="#known-limitations">Limitations</a> · <a href="#roadmap">Roadmap</a>
+</p>
+
+> [!NOTE]
+> This is an independently maintained distribution of **[darkzOGx/youtube-automation-agent](https://github.com/darkzOGx/youtube-automation-agent)**, created by [@darkzOGx](https://github.com/darkzOGx) and its contributors. The full upstream history is preserved. Changes made here are listed in the [changelog](CHANGELOG.md); see [NOTICE.md](NOTICE.md) for attribution.
 
 [![Engineering Lab's Overview shows three videos awaiting review, completed jobs and a scheduled release.](assets/screenshots/studio-overview.png)](assets/screenshots/studio-overview.png)
+
+### What it does
+
+- **Write and render.** Generates the script, narration, visuals, captions, thumbnail and metadata, then assembles an MP4 locally with Chromium and FFmpeg.
+- **Keep a human in the loop.** Every video goes through a review studio with quality checks, source evidence and scene-level repair before it can be scheduled. Manual approval is on by default.
+- **Publish and learn.** Uploads approved videos through the YouTube Data API, then pulls analytics and comments back in to inform the next plan.
+- **Run without API keys.** `npm run demo` opens a sandbox with sample data, and the [local stack](docs/providers.md#local-generation) (Ollama, Kokoro, Piper) generates videos without cloud keys.
 
 ## Quick start
 
 ### Explore the demo
 
-This guide follows the [source checkout](package.json), which can be ahead of the published release. Use Node.js 20 or newer with npm. The demo needs no API keys or YouTube account.
+This guide follows the [source checkout](package.json), which can be ahead of the published release. Use Node.js 20.17 or newer with npm. The demo needs no API keys or YouTube account.
 
 ```bash
-git clone https://github.com/darkzOGx/youtube-automation-agent.git
+git clone https://github.com/andrew3030-hack/youtube-automation-agent.git
 cd youtube-automation-agent
 npm ci
 npm run demo
@@ -33,6 +57,11 @@ Open [localhost:3456](http://localhost:3456). In **Engineering Lab**, review the
 </p>
 
 *The dashboard screenshots use these [AI-generated illustrations](assets/demo/artwork/README.md). With FFmpeg installed, the demo turns them into silent sample clips.*
+
+<p align="center">
+  <img src="assets/brand/demo.gif" width="90%" alt="A tour of the demo sandbox: Overview, Pipeline, Review studio, Calendar, Outlier radar and AI operator">
+  <br><sub>A tour of the demo sandbox, recorded with <code>npm run docs:brand</code>.</sub>
+</p>
 
 ### Make your first MP4
 
@@ -98,6 +127,85 @@ Open a cut from **Overview** or **Pipeline**. Changes stay in the open form as y
 - **[Outcome & ROI](docs/features.md#outcome--roi-studio)** tracks views, watch hours, net subscribers, engagement or revenue against a target. ROI requires both revenue and complete cost evidence. The monthly budget is a planning input.
 - **[Growth experiments](docs/features.md#controlled-growth-experiments)** rotate approved title and thumbnail variants, check retention and traffic changes, then restore the original before you choose whether to apply a winner.
 - **[Engagement](docs/features.md#audience-engagement-studio)** groups comments by theme, highlights questions, sets aside suspected spam and turns repeated requests into ideas. Edit and approve replies individually before posting.
+
+## Architecture
+
+The app is a single Node.js process. An Express server serves the dashboard and HTTP API, a set of agents does the pipeline work, and SQLite stores each channel's state. The CLI and MCP server load the same modules in-process rather than calling the HTTP API.
+
+```mermaid
+flowchart LR
+  UI["Dashboard<br/>(dashboard/)"] -->|HTTP + SSE| API["Express server<br/>(index.js, routes/)"]
+  CLI["CLI<br/>(bin/cli.js)"] --> Core
+  MCP["MCP server<br/>(mcp/server.js)"] --> Services
+  API --> Core["Agents<br/>(agents/)"]
+  Cron["Scheduler<br/>(schedules/)"] --> Core
+  Core --> Services["Services<br/>(utils/)"]
+  Services --> AI["Text, voice, image<br/>and video providers"]
+  Services --> Render["Chromium + FFmpeg<br/>rendering"]
+  Services --> YT["YouTube Data and<br/>Analytics APIs"]
+  Core --> DB[("SQLite per channel<br/>(database/, data/)")]
+```
+
+| Stage | Module |
+| --- | --- |
+| Strategy and planning | `agents/content-strategy-agent.js`, `utils/autonomous-channel-operator.js` |
+| Script | `agents/script-writer-agent.js`, `utils/ai-text-service.js` |
+| Thumbnail and SEO | `agents/thumbnail-designer-agent.js`, `agents/seo-optimizer-agent.js` |
+| Media and rendering | `agents/production-management-agent.js`, `utils/ai-video-generator.js`, `utils/media-generation-service.js`, `utils/video-providers.js`, `utils/ffmpeg.js` |
+| Publishing | `agents/publishing-scheduling-agent.js` |
+| Analytics and learning | `agents/analytics-optimization-agent.js`, `utils/channel-learning-engine.js` |
+| Channels | `utils/channel-workspace-manager.js`, `routes/workspaces-routes.js` |
+
+### Technology stack
+
+| Area | Technology |
+| --- | --- |
+| Runtime | Node.js 20.17+ (CommonJS JavaScript) |
+| Server | Express, Server-Sent Events |
+| Storage | SQLite (`sqlite3`), one database per channel |
+| Rendering | Playwright Chromium, FFmpeg (`ffmpeg-static` or system), `sharp` |
+| AI SDKs | `openai` (also used for OpenAI-compatible providers), `@google/genai`, `replicate` |
+| YouTube | `googleapis` (Data API v3, Analytics API, OAuth 2.0 desktop flow) |
+| Scheduling and logs | `node-cron`, `winston` |
+| Dashboard | Plain HTML, CSS and JavaScript, no build step |
+| Quality | ESLint, a system test suite (`test.js`), Playwright browser tests (`tests/`) |
+
+## Configuration
+
+### Prerequisites
+
+- **Node.js 20.17 or newer** and npm.
+- **Chromium for rendering:** `npx playwright install chromium`. The Docker image already includes it.
+- **FFmpeg:** normally installed with the optional `ffmpeg-static` dependency. Otherwise install FFmpeg yourself or set `FFMPEG_PATH`.
+- **One text provider** to generate real content: a cloud API key or a local Ollama / OpenAI-compatible server. The demo needs none.
+- **A Google Cloud project** with the YouTube APIs, only if you want to publish. See [Automation](#automation).
+
+### Environment
+
+Copy the example file and fill in only what you use. Every key in it is commented out or a placeholder.
+
+```bash
+cp .env.example .env
+```
+
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, … | Pick one text provider. See [providers](docs/providers.md#text). |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL` / `LOCAL_LLM_BASE_URL` | Local text generation without cloud keys. |
+| `TTS_PROVIDER`, `KOKORO_TTS_URL`, `ELEVENLABS_API_KEY` | Narration. See [narration](docs/providers.md#narration). |
+| `VIDEO_PROVIDER`, `REPLICATE_API_TOKEN`, … | Optional AI video clips. The default `slideshow` renders locally at no cost. |
+| `PEXELS_API_KEY`, `PIXABAY_API_KEY` | Optional free stock B-roll. |
+| `FFMPEG_PATH` | Override the FFmpeg binary. |
+| `PORT`, `HOST` | Dashboard address. Defaults to `127.0.0.1:3456`. |
+| `API_KEY` | Required for mutating API calls when set. Set it whenever `HOST` is not loopback. |
+| `DEFAULT_PRIVACY_STATUS` | Upload privacy. Defaults to `private`. |
+
+`npm run walkthrough` asks for the same settings interactively and stores them in `config/credentials.json`, which is git-ignored. The full list is in [`.env.example`](.env.example) and the [provider guide](docs/providers.md#environment-variables).
+
+### FFmpeg and local AI
+
+- **FFmpeg** resolution order is `FFMPEG_PATH`, then the bundled `ffmpeg-static`, then `ffmpeg` on your `PATH`. Check it with `npm start`, which prints a capability check at startup.
+- **Local generation**: install [Ollama](https://ollama.com) and a model, run [Kokoro-FastAPI](docs/providers.md#local-generation) for narration, then set `OLLAMA_BASE_URL`, `OLLAMA_MODEL` and `TTS_PROVIDER=local`. `docker compose --profile local up` starts Ollama next to the app.
 
 ## AI providers
 
@@ -171,13 +279,73 @@ The [Render blueprint](render.yaml) persists `/app/data`. Plan separate persiste
 
 ## Docs
 
-[Feature guide](docs/features.md) · [Provider setup](docs/providers.md) · [HTTP API](docs/api.md) · [Troubleshooting](docs/troubleshooting.md) · [Changelog](CHANGELOG.md) · [Discussions](https://github.com/darkzOGx/youtube-automation-agent/discussions)
+[Feature guide](docs/features.md) · [Provider setup](docs/providers.md) · [HTTP API](docs/api.md) · [Troubleshooting](docs/troubleshooting.md) · [Changelog](CHANGELOG.md) · [Notice](NOTICE.md) · [Security](SECURITY.md)
 
 Default workspace files live in `data/videos/`, `data/shorts/`, `data/localizations/` and `data/exports/`. Additional channels have separate directories under `data/workspaces/`. [Anonymous milestone reporting](docs/features.md#activation-measurement-and-privacy) is off by default.
 
+## Project structure
+
+```
+youtube-automation-agent/
+├── agents/        pipeline agents: strategy, script, thumbnail, SEO, production, publishing, analytics
+├── assets/        README screenshots, brand assets and demo artwork
+├── bin/           command-line interface (bin/cli.js)
+├── config/        credential files (only *.example.json is committed)
+├── dashboard/     web dashboard served by index.js
+├── database/      SQLite schema and access layer
+├── docs/          feature guide, provider setup, HTTP API, troubleshooting
+├── examples/      verified output from real productions
+├── mcp/           MCP server for Claude Code, Cursor and other clients
+├── routes/        HTTP routes for channel workspaces
+├── schedules/     cron-based automation
+├── scripts/       docs screenshots, brand assets, growth snapshots
+├── skills/        agent skill for MCP clients
+├── tests/         Playwright dashboard tests
+├── utils/         AI, media, rendering, YouTube and channel services
+├── index.js       Express server and agent startup
+├── walkthrough.js guided setup (npm run walkthrough)
+└── test.js        system test suite (npm test)
+```
+
+Generated videos, databases and logs are written to `data/` and `logs/`, which are git-ignored.
+
+## Security
+
+- **Secrets stay local.** Keys and OAuth tokens live in `.env` and `config/`, are git-ignored and are written owner-only. Only placeholders are committed.
+- **Local by default.** The dashboard binds to `127.0.0.1`. If you expose it with `HOST=0.0.0.0`, set `API_KEY`; non-loopback mutating requests are refused without it.
+- **Nothing publishes by surprise.** Manual approval is on, uploads default to `private`, and simulated output is blocked from approval and upload.
+- **No telemetry by default.** Anonymous milestone reporting needs two explicit settings to turn on.
+
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). It also lists the dependency advisories that remain open and why.
+
+## Known limitations
+
+- **Provider costs.** Cloud text, narration, image and video providers can charge per request, including during the readiness check. Local slideshow rendering itself is free.
+- **Kling 4.0 and 4.0 Flash** need an adapter update before they work.
+- **OpenAI narration** relies on `gpt-4o-mini-tts`, which OpenAI plans to retire on January 6, 2027. Configure another [narration provider](docs/providers.md#narration).
+- **The dashboard's text model override** currently affects localization only.
+- **The scheduler uses server time**, not the channel's time zone.
+- **Dubbed audio tracks** are rendered as separate MP4s; adding them as extra audio tracks on YouTube is a manual step in YouTube Studio.
+- **Export packs** for TikTok, Instagram, X and LinkedIn are files you post yourself; there is no direct publishing to those platforms.
+- **Render deployments** persist `/app/data` only; OAuth configuration needs separate persistence.
+- **Open dependency advisories** remain in `sqlite3`'s install-time tooling, `node-cron` and the Google client libraries. See [SECURITY.md](SECURITY.md#dependency-audit-status).
+
+## Roadmap
+
+These items come from the known limitations and the upstream priorities. They are plans, not commitments.
+
+- [ ] Migrate the scheduler to `node-cron` 4 to clear the remaining `uuid` advisory
+- [ ] Update the Kling adapter for Kling 4.0 and 4.0 Flash
+- [ ] Move OpenAI narration to a supported speech model before January 2027
+- [ ] Schedule in the channel's time zone rather than server time
+- [ ] Faster slideshow rendering and better template content (upstream priority)
+- [ ] More verified community [examples](examples/README.md)
+
+Suggest or vote on items in [issues](https://github.com/andrew3030-hack/youtube-automation-agent/issues).
+
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the project structure, provider extensions and PR guidelines. Run checks in a development checkout with test data.
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the project structure, provider extension points and PR rules, and the [code of conduct](CODE_OF_CONDUCT.md). Run the same checks as CI before opening a PR:
 
 ```bash
 npm run lint
@@ -185,24 +353,22 @@ npm test
 npm run test:dashboard
 ```
 
-Use `npm run docs:screenshots` to refresh the [dashboard screenshots](assets/screenshots) from the isolated demo. See the [artwork, icons and typography](assets/demo/README.md) or share a verified production in [examples](examples/README.md).
+Use `npm run docs:screenshots` to refresh the [dashboard screenshots](assets/screenshots) and `npm run docs:brand` to refresh the demo GIF and social preview, both from the isolated demo. See the [artwork, icons and typography](assets/demo/README.md) or share a verified production in [examples](examples/README.md).
 
-## Built by
+## Support
 
-[@darkzOGx](https://github.com/darkzOGx), a solo builder shipping AI automation and developer tools. Find me on [X](https://x.com/darkzOGx) and [laderalabs.io](https://laderalabs.io). If YouTube Automation Agent saves you time, a star helps it reach more developers.
+- **Bugs:** open a [bug report](https://github.com/andrew3030-hack/youtube-automation-agent/issues/new/choose). Include the `🔎 Capability check:` block that `npm start` prints.
+- **Questions and setup help:** see [troubleshooting](docs/troubleshooting.md), then ask in [Discussions](https://github.com/andrew3030-hack/youtube-automation-agent/discussions).
+- **Security issues:** follow [SECURITY.md](SECURITY.md). Do not file them publicly.
+
+## Credits
+
+YouTube Automation Agent was created by [@darkzOGx](https://github.com/darkzOGx) ([X](https://x.com/darkzOGx), [laderalabs.io](https://laderalabs.io)) and the [upstream contributors](https://github.com/darkzOGx/youtube-automation-agent/graphs/contributors). If the project saves you time, consider starring the [original repository](https://github.com/darkzOGx/youtube-automation-agent) too.
+
+More from the original author: [darkzloop](https://github.com/darkzOGx/darkzloop) · [darkzBOX](https://github.com/darkzOGx/darkzBOX) · [open-sales-researcher](https://github.com/darkzOGx/open-sales-researcher) · [darkzseo](https://github.com/darkzOGx/darkzseo)
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Model and API acknowledgments are in the [providers guide](docs/providers.md#acknowledgments).
+MIT. See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). The original copyright notice is kept unchanged. Model and API acknowledgments are in the [providers guide](docs/providers.md#acknowledgments).
 
-> This tool is for legitimate content creation. Comply with [YouTube's Terms of Service](https://www.youtube.com/t/terms) and Community Guidelines.
-
----
-
-### More from darkzOGx
-
-- [darkzloop](https://github.com/darkzOGx/darkzloop) — terminal agent runner that turns any LLM into a disciplined software engineer (FSM control, model-agnostic, BYO auth)
-- [darkzBOX](https://github.com/darkzOGx/darkzBOX) — open-source Instantly.ai clone with smart automated email replies
-- [open-sales-researcher](https://github.com/darkzOGx/open-sales-researcher) — autonomous B2B company research. Works with Claude Code, Cursor, Copilot.
-- [darkzseo](https://github.com/darkzOGx/darkzseo) — SEO tooling
-- [ConstructionBids.ai](https://constructionbids.ai) — AI scans every federal, state & local public works bid and matches you to contracts you'll win.
+> This tool is for legitimate content creation. Comply with [YouTube's Terms of Service](https://www.youtube.com/t/terms) and Community Guidelines, and disclose synthetic media where YouTube requires it.

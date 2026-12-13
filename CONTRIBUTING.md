@@ -6,8 +6,8 @@ Thanks for contributing! This project moves fast and PRs are reviewed regularly 
 
 1. **One concern per PR.** A focused 50-line PR merges in days; a 6,000-line PR mixing features can't be responsibly reviewed. If your change has independent parts, stack them as separate PRs.
 2. **Don't regenerate `package-lock.json`** unless your PR is specifically about dependencies. Lockfile churn hides real changes and is a supply-chain review burden.
-3. **Lint and tests must pass** — CI runs `npm run lint` and `npm test` on every PR. If you fix a bug, add a regression test in `test.js` (see the existing `SystemTest` methods for the pattern).
-4. **Rebase on `master`** before opening or updating a PR.
+3. **Lint and tests must pass** — CI runs `npm run lint`, `npm test` (Node 20 and 22) and `npm run test:dashboard` on every PR. If you fix a bug, add a regression test in `test.js` (see the existing `SystemTest` methods for the pattern).
+4. **Rebase on `main`** before opening or updating a PR.
 5. **Describe how you tested it.** "Ran `npm start`, generated a video with Gemini-only credentials, verified a real .mp4 appeared in `data/videos/`" beats any amount of code description.
 
 ## Getting started
@@ -70,8 +70,16 @@ Run `npx playwright install chromium` once, then `npm run docs:screenshots` afte
 
 ## Where help is most wanted
 
-Check the [open issues](https://github.com/darkzOGx/youtube-automation-agent/issues) and the roadmap in the latest [release notes](https://github.com/darkzOGx/youtube-automation-agent/releases). Current priorities: slideshow rendering performance, template-content quality, and verified community examples.
+Check the [open issues](https://github.com/andrew3030-hack/youtube-automation-agent/issues) and the [roadmap](README.md#roadmap). Fixes that also apply to the original project are welcome upstream at [darkzOGx/youtube-automation-agent](https://github.com/darkzOGx/youtube-automation-agent). Current priorities: slideshow rendering performance, template-content quality, and verified community examples.
 
 ## Reporting bugs
 
 Use the bug report template — it asks for the startup capability check (`🔎 Capability check:` block), which diagnoses most issues instantly.
+
+## Code of conduct and security
+
+Participation is covered by the [code of conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md), not in a public issue.
+
+## Brand assets
+
+`npm run docs:brand` re-renders `assets/brand/demo.gif` and `assets/brand/social-preview.png` from the isolated demo. It needs Playwright Chromium and FFmpeg.
